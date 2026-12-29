@@ -1,4 +1,4 @@
-const C='plotline-v1',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='plotline-v3',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.oninstall=e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>skipWaiting()));
 self.onactivate=e=>e.waitUntil(clients.claim());
 /* сначала сеть (свежая версия), без интернета — кэш */

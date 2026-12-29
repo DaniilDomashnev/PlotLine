@@ -1,14 +1,14 @@
 /* окна редактирования записей */
 let editing='';
-function sheet(r){editing=r.id;const m=$('dialog');let h='';
+function sheet(r){editing=r.id;const m=$('dialog');m.className='';let h='';
  if(r.t==='char'){const others=Object.fromEntries(all('char',{p:r.p}).filter(c=>c.id!==r.id).map(c=>[c.id,c.name||'Без имени']));
-  h=`<label>Имя</label>${inp(r.id,'name')}<label>Роль</label>${inp(r.id,'role','Герой, антагонист…')}<label>Внешность и характер</label>${area(r.id,'desc')}<label>Чего хочет</label>${area(r.id,'goal','',2)}<label>Тайна или слабость</label>${area(r.id,'secret','',2)}<label>Связи</label>${(r.rel||[]).map((x,i)=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="sp">${esc(others[x.to]||'удалён')}: ${esc(x.label)}</span>${btn('del-rel','×',i,'ib')}</div>`).join('')}${Object.keys(others).length?`<div class="row" style="flex-wrap:nowrap"><select id="relto">${opt(others,'')}</select><input id="rellabel" placeholder="друг, брат…">${btn('add-rel','＋','','ib')}</div>`:'<span class="mut">Добавь второго персонажа.</span>'}`}
+  h=`<label>Имя</label>${inp(r.id,'name')}<label>Роль</label>${inp(r.id,'role','Герой, антагонист…')}<label>Внешность и характер</label>${area(r.id,'desc')}<label>Чего хочет</label>${area(r.id,'goal','',2)}<label>Тайна или слабость</label>${area(r.id,'secret','',2)}<label>Связи</label>${(r.rel||[]).map((x,i)=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="sp">${esc(others[x.to]||'удалён')}: ${esc(x.label)}</span>${btn('del-rel',ic('close'),i,'ib')}</div>`).join('')}${Object.keys(others).length?`<div class="row" style="flex-wrap:nowrap"><select id="relto">${opt(others,'')}</select><input id="rellabel" placeholder="друг, брат…">${btn('add-rel',ic('add'),'','ib')}</div>`:'<span class="mut">Добавь второго персонажа.</span>'}`}
  if(r.t==='place')h=`<label>Название</label>${inp(r.id,'name')}<label>Описание, правила мира</label>${area(r.id,'desc','',8)}`;
  if(r.t==='note')h=`<label>Заголовок</label>${inp(r.id,'title')}<label>Текст</label>${area(r.id,'text','',12)}`;
  if(r.t==='task')h=`<label>Задача</label>${inp(r.id,'title')}<label>Подробности</label>${area(r.id,'text')}<label>Колонка</label>${sel(r.id,'col',COLS)}<label>Приоритет</label>${sel(r.id,'pri',PRI)}<label>Срок</label>${inp(r.id,'due','','date')}${r.p?`<label>Сцена</label>${sel(r.id,'scene',Object.fromEntries([['','—'],...all('scene',{p:r.p}).map(s=>[s.id,slug(s)])]))}`:''}`;
  m.innerHTML=h+`<p class="row">${btn('del-rec','Удалить',r.id)}<span class="sp"></span>${btn('close','Готово','','pri')}</p>`;if(!m.open)m.showModal();}
 const blankScene=(p,ep)=>add('scene',{p,ep,order:all('scene',{p,ep}).length,place:'ИНТ.',loc:'',time:'ДЕНЬ',summary:'',status:'idea',blocks:[{k:'action',x:''}]});
-function newProject(){const m=$('dialog');m.innerHTML=`<h2 style="margin-top:0">Новый проект</h2><form id="np"><label>Название</label><input name="name" required autofocus><label>Тип</label><select name="kind">${opt(KINDS,'series')}</select><p class="row"><span class="sp"></span><button type="button" data-a="close">Отмена</button><button class="pri">Создать</button></p></form>`;m.showModal()}
+function newProject(){const m=$('dialog');m.className='';m.innerHTML=`<h2 style="margin-top:0">Новый проект</h2><form id="np"><label>Название</label><input name="name" required autofocus><label>Тип</label><select name="kind">${opt(KINDS,'series')}</select><p class="row"><span class="sp"></span><button type="button" data-a="close">Отмена</button><button class="pri">Создать</button></p></form>`;m.showModal()}
 function openScene(id){const s=get(id);if(!s)return;S.view='project';S.pid=s.p;S.tab='script';S.sid=id;snapshot(s);render();scrollTo(0,0)}
 function reorder(id,d){const s=get(id),l=all('scene',{p:s.p,ep:s.ep}),i=l.findIndex(x=>x.id===id),j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];l.forEach((x,k)=>upd(x,{order:k}))}
 function printScript(){const p=P(),el=$('#print');el.className=p.format==='ru'?'ru':'';
@@ -38,7 +38,10 @@ const A={
  go:id=>{S.view=id;render();scrollTo(0,0)},
  project:id=>{S.view='project';S.pid=id;S.tab='plot';render();scrollTo(0,0)},
  tab:id=>{S.tab=id;if(id==='script'&&get(S.sid))snapshot(get(S.sid));render()},
- theme:()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store.set('plotline-theme',t)},
+ theme:id=>{setTheme(id);$$('.themes button').forEach(b=>b.classList.toggle('on',b.dataset.id===id))},
+ themes:openLook,
+ wall:id=>{if(id==='photo'&&(!photo||(glass.wall==='photo')))return $('#photo').click();glass.wall=id;saveLook();applyLook();paintLook()},
+ 'glass-reset':()=>{glass={};saveLook();applyLook();paintLook()},
  'new-project':newProject,
  'del-project':id=>{if(confirm('Удалить проект со всем содержимым?')){Object.values(R).filter(r=>r.p===id&&!r.del).forEach(kill);kill(get(id));S.view='home';render()}},
  plotmode:id=>{S.plot=id;render()},taskmode:id=>{S.tasks=id;render()},
@@ -121,9 +124,9 @@ addEventListener('pointerdown',e=>{const h=e.target.closest('.nh');if(!h)return;
  const move=m=>{n.x=Math.max(0,m.clientX-ox);n.y=Math.max(0,m.clientY-oy);moved=true;el.style.left=n.x+'px';el.style.top=n.y+'px';drawLinks()};
  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(moved){upd(d,{});S.nid=n.id;render()}};
  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
-$('dialog').addEventListener('close',()=>{editing='';render()});
+$('dialog').addEventListener('close',()=>{if($('dialog').open)return;editing='';$('dialog').className='';render()});
 new MutationObserver(()=>{if($('.world'))drawLinks()}).observe($('main'),{childList:true});
 addEventListener('pagehide',()=>{if(saveT)flush()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(saveT)flush()}else if(token)sync()});
-document.documentElement.dataset.theme=store.get('plotline-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
-load().then(()=>{render();if(clientId())loadGIS().catch(()=>{});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})});
+setTheme(store.get('plotline-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+load().then(async()=>{photo=await idbGet('wall')||'';applyLook();render();if(clientId())loadGIS().catch(()=>{});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})});
